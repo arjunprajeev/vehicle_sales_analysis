@@ -4,3 +4,4 @@ cars_export.csv
 checks.py
 load_to_s3.py
 loaddata-rds.py
+.env
