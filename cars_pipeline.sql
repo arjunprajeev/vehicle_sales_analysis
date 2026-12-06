@@ -123,3 +123,213 @@ HAVING COUNT(*) > 1;
 SELECT * FROM CARS WHERE ODOMETER < 0;     -- no records
 
 select * from cars where mmr < 0 or sellingprice < 0;  -- no records
+
+
+-- sale date should be converted into proper format
+
+SELECT * FROM CARS WHERE VIN = 'automatic';
+
+
+select * from cars where model = 'jetta' limit 20 ;
+
+SELECT *
+FROM cars
+WHERE vin = '3vwd17aj4fm201708';
+
+SELECT *
+FROM cars
+WHERE vin = 'automatic';
+
+
+-- check invalid vin
+SELECT COUNT(*) AS INVALID_VIN_COUNT
+FROM CARS
+WHERE VIN IS NOT NULL
+AND LENGTH(TRIM(VIN)) != 17;   -- 22 invlaid
+
+-- invalid state values
+SELECT STATE, COUNT(*) AS RECORD_COUNT
+FROM CARS
+WHERE STATE IS NOT NULL
+GROUP BY STATE
+ORDER BY RECORD_COUNT DESC;
+
+SELECT SALEDATE
+FROM CARS
+WHERE TRY_TO_TIMESTAMP_TZ(SALEDATE) IS NULL
+LIMIT 20;
+
+
+
+SELECT
+    VIN,
+    STATE,
+    COUNT(*) AS RECORD_COUNT
+FROM CARS
+WHERE LENGTH(TRIM(VIN)) != 17
+   OR LENGTH(TRIM(STATE)) != 2
+GROUP BY VIN, STATE
+ORDER BY RECORD_COUNT DESC;
+
+
+SELECT *
+FROM CARS
+WHERE VIN IS NULL
+   OR LENGTH(TRIM(VIN)) != 17
+   OR LENGTH(TRIM(STATE)) != 2;
+
+
+   SELECT
+    COUNT(*) AS TOTAL_AFFECTED,
+    COUNT_IF(CONDITIONN IS NULL) AS MISSING_CONDITION,
+    COUNT_IF(MMR IS NULL) AS MISSING_MMR,
+    COUNT_IF(SALEDATE IS NULL) AS MISSING_SALEDATE
+FROM CARS
+WHERE VIN IS NULL
+   OR LENGTH(TRIM(VIN)) != 17
+   OR LENGTH(TRIM(STATE)) != 2;
+
+
+
+SELECT
+    TRIM,
+    BODY,
+    TRANSMISSION,
+    VIN,
+    STATE,
+    CONDITIONN,
+    ODOMETER,
+    COLOR,
+    INTERIOR,
+    SELLER,
+    MMR,
+    SELLINGPRICE,
+    SALEDATE
+FROM CARS
+WHERE VIN = 'automatic'
+   OR LENGTH(TRIM(STATE)) = 17;
+
+
+-- checking all the value changed columns
+SELECT
+    VIN,
+    STATE,
+    SELLINGPRICE,
+    SALEDATE
+FROM CARS
+WHERE VIN = 'automatic'
+   OR LENGTH(TRIM(STATE)) = 17;
+
+
+
+--  recheckimg all affected records
+SELECT
+    TRIM,
+    BODY,
+    TRANSMISSION,
+    VIN,
+    STATE,
+    CONDITIONN,
+    ODOMETER,
+    COLOR,
+    INTERIOR,
+    SELLER,
+    MMR,
+    SELLINGPRICE,
+    SALEDATE
+FROM CARS
+WHERE VIN = 'automatic'
+   OR LENGTH(TRIM(STATE)) = 17
+ORDER BY YEAR, MAKE, MODEL;
+
+
+
+--------------------------------------
+-- creating new table by shifting the values for wrong columns and preserving the right one
+
+CREATE OR REPLACE TABLE CAR_SALES_CLEAN AS
+
+SELECT
+    YEAR,
+    MAKE,
+    MODEL,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN TRIM || ', ' || BODY
+        ELSE TRIM
+    END AS TRIM,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN TRANSMISSION
+        ELSE BODY
+    END AS BODY,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN VIN
+        ELSE TRANSMISSION
+    END AS TRANSMISSION,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN STATE
+        ELSE VIN
+    END AS VIN,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN NULL
+        ELSE STATE
+    END AS STATE,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN ODOMETER
+        ELSE CONDITIONN
+    END AS CONDITIONN,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN COLOR
+        ELSE ODOMETER
+    END AS ODOMETER,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN INTERIOR
+        ELSE COLOR
+    END AS COLOR,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN SELLER
+        ELSE INTERIOR
+    END AS INTERIOR,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN NULL
+        ELSE SELLER
+    END AS SELLER,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN SELLINGPRICE
+        ELSE MMR
+    END AS MMR,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN SALEDATE
+        ELSE SELLINGPRICE
+    END AS SELLINGPRICE,
+
+    CASE
+        WHEN LENGTH(TRIM(STATE)) = 17
+        THEN NULL
+        ELSE SALEDATE
+    END AS SALEDATE
+
+FROM CARS;
