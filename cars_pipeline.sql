@@ -437,3 +437,62 @@ FROM (
 GROUP BY SALE_COUNT
 ORDER BY SALE_COUNT;
 
+
+SELECT
+    SALEDATE,
+    TRY_TO_TIMESTAMP_TZ(
+        TRIM(
+            REGEXP_REPLACE(
+                SALEDATE,
+                'GMT|\\s*\\([A-Z]+\\)',
+                ''
+            )
+        ),
+        'DY MON DD YYYY HH24:MI:SS TZHTZM'
+    ) AS CONVERTED_SALEDATE
+FROM CAR_SALES_CLEAN
+LIMIT 20;
+
+
+SELECT COUNT(*) AS FAILED_CONVERSIONS
+FROM CAR_SALES_CLEAN
+WHERE SALEDATE IS NOT NULL
+AND TRY_TO_TIMESTAMP_TZ(
+    TRIM(
+        REGEXP_REPLACE(
+            SALEDATE,
+            'GMT|\\s*\\([A-Z]+\\)',
+            ''
+        )
+    ),
+    'DY MON DD YYYY HH24:MI:SS TZHTZM'
+) IS NULL;  -- failed rcordes are 12
+
+
+
+SELECT COUNT(*) AS EMPTY_SALEDATES
+FROM CAR_SALES_CLEAN
+WHERE SALEDATE IS NULL
+   OR TRIM(SALEDATE) = '';
+
+
+ALTER TABLE CAR_SALES_CLEAN
+ADD COLUMN SALEDATE_TEMP TIMESTAMP_TZ;
+
+
+UPDATE CAR_SALES_CLEAN
+SET SALEDATE_TEMP =
+    TRY_TO_TIMESTAMP_TZ(
+        NULLIF(
+            TRIM(
+                REGEXP_REPLACE(
+                    SALEDATE,
+                    'GMT|\\s*\\([A-Z]+\\)',
+                    ''
+                )
+            ),
+            ''
+        ),
+        'DY MON DD YYYY HH24:MI:SS TZHTZM'
+    );
+
