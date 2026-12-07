@@ -496,3 +496,72 @@ SET SALEDATE_TEMP =
         'DY MON DD YYYY HH24:MI:SS TZHTZM'
     );
 
+
+    SELECT
+    COUNT(*) AS TOTAL_RECORDS,
+    COUNT(SALEDATE_TEMP) AS CONVERTED_DATES,
+    COUNT_IF(
+        NULLIF(TRIM(SALEDATE), '') IS NOT NULL
+        AND SALEDATE_TEMP IS NULL
+    ) AS FAILED_CONVERSIONS
+FROM CAR_SALES_CLEAN;
+
+SELECT
+    SALEDATE,
+    LENGTH(SALEDATE) AS DATE_LENGTH,
+    HEX_ENCODE(TO_BINARY(SALEDATE, 'UTF-8')) AS RAW_VALUE
+FROM CAR_SALES_CLEAN
+WHERE NULLIF(TRIM(SALEDATE), '') IS NOT NULL
+  AND SALEDATE_TEMP IS NULL;
+  SELECT
+    COUNT(*) AS CARRIAGE_RETURN_RECORDS
+FROM CAR_SALES_CLEAN
+WHERE SALEDATE = CHR(13);   -- 12 datas are there
+
+-- convert those to null 
+UPDATE CAR_SALES_CLEAN
+SET SALEDATE_TEMP = NULL
+WHERE SALEDATE = CHR(13);
+
+SELECT
+    COUNT(*) AS TOTAL_RECORDS,
+    COUNT(SALEDATE_TEMP) AS CONVERTED_DATES,
+    COUNT_IF(SALEDATE_TEMP IS NULL) AS MISSING_DATES
+FROM CAR_SALES_CLEAN;
+
+
+ALTER TABLE CAR_SALES_CLEAN
+RENAME COLUMN SALEDATE_TEMP TO SALEDATE_CORRECTED;
+
+select saledate,saledate_corrected from car_sales_clean limit 10;
+select count(*) from car_sales_clean where saledate_corrected is null;
+
+DESC TABLE CAR_SALES_CLEAN;     -- sale date clean datatype : timestamp
+
+select initcap(transmission) from car_sales_clean limit 10;
+select initcap(transmission), 
+case
+    when body = 'SUV' then 'SUV'
+    else initcap(body)
+end as body_corrected    
+from car_sales_clean limit 20;
+
+update car_sales_clean
+set transmission = initcap(transmission),
+body = 
+case
+    when UPPER(body) = 'SUV' then 'SUV'
+    else initcap(body)
+end  ;
+
+SELECT DISTINCT MAKE, TRANSMISSION, BODY
+FROM CAR_SALES_CLEAN
+LIMIT 50;
+
+update car_sales_clean 
+set make = 
+case
+    when make = upper(make) then make
+    else initcap(make)
+end;
+
