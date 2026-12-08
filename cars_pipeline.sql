@@ -565,3 +565,125 @@ case
     else initcap(make)
 end;
 
+
+---------------------------------------KPIs--------------------------------
+
+-- Total sales and average selling price
+-- desc table car_sales_clean;
+select round(sum(sellingprice),2),round(avg(sellingprice),2) from car_sales_clean;
+
+select * from car_sales_clean limit 40;
+
+
+-- Top 10 car manufacturers by sales volume.
+select make,sum(sellingprice) from car_sales_clean group by make order by sum(sellingprice) desc limit 10;
+
+-- Average selling price by manufacturer.
+select initcap(make) as init_make,avg(sellingprice) from car_sales_clean group by init_make ;
+-- select count(distinct make) from car_sales_clean;
+
+-- Most popular vehicle body types.
+-- select body , sum(sellingprice) from car_sales_clean group by body order by sum(sellingprice) desc limit 10;
+select body, count(*) as total_vehicles_sold from car_sales_clean group by body  order by total_vehicles_sold desc limit 10;
+
+
+
+-- Monthly and yearly sales trends
+select month(saledate_corrected) from car_sales_clean limit 10;
+
+
+
+select case
+    when month(saledate_corrected) = 1 then 'January'
+    when month(saledate_corrected) = 2 then 'Febraury'
+    when month(saledate_corrected) = 3 then 'March'
+    when month(saledate_corrected) = 4 then 'April'
+    when month(saledate_corrected) = 5 then 'May'
+    when month(saledate_corrected) = 6 then 'June'
+    when month(saledate_corrected) = 7 then 'July'
+    when month(saledate_corrected) = 8 then 'Auguest'
+    when month(saledate_corrected) = 9 then 'September'
+    when month(saledate_corrected) = 10 then 'October'
+    when month(saledate_corrected) = 11 then 'November'
+    when month(saledate_corrected) = 12 then 'December'
+    end as month, count(*) as total_vehicles_sold from car_sales_clean group by month order by month;
+
+
+    SELECT
+    YEAR(SALEDATE_CORRECTED) AS SALES_YEAR,
+    CASE
+        WHEN MONTH(SALEDATE_CORRECTED) = 1 THEN 'January'
+        WHEN MONTH(SALEDATE_CORRECTED) = 2 THEN 'February'
+        WHEN MONTH(SALEDATE_CORRECTED) = 3 THEN 'March'
+        WHEN MONTH(SALEDATE_CORRECTED) = 4 THEN 'April'
+        WHEN MONTH(SALEDATE_CORRECTED) = 5 THEN 'May'
+        WHEN MONTH(SALEDATE_CORRECTED) = 6 THEN 'June'
+        WHEN MONTH(SALEDATE_CORRECTED) = 7 THEN 'July'
+        WHEN MONTH(SALEDATE_CORRECTED) = 8 THEN 'August'
+        WHEN MONTH(SALEDATE_CORRECTED) = 9 THEN 'September'
+        WHEN MONTH(SALEDATE_CORRECTED) = 10 THEN 'October'
+        WHEN MONTH(SALEDATE_CORRECTED) = 11 THEN 'November'
+        WHEN MONTH(SALEDATE_CORRECTED) = 12 THEN 'December'
+    END AS SALES_MONTH,
+
+    COUNT(*) AS TOTAL_VEHICLES_SOLD
+
+FROM CAR_SALES_CLEAN
+WHERE SALEDATE_CORRECTED IS NOT NULL
+
+GROUP BY
+    YEAR(SALEDATE_CORRECTED),
+    MONTH(SALEDATE_CORRECTED)
+ORDER BY
+    SALES_YEAR,
+    MONTH(SALEDATE_CORRECTED);
+
+
+
+
+------------------------------------insights-------------------------------------------
+-- Which month had the highest sales volume?
+select year(saledate_corrected),monthname(saledate_corrected) , count(*) as total_vehicles_sold from car_sales_clean where saledate_corrected is not null group by year(saledate_corrected), monthname(saledate_corrected) order by total_vehicles_sold desc limit 10;
+
+-- Which month generated the highest total revenue?
+select year(saledate_corrected) as sales_year, month(saledate_corrected) as sales_month,  round(sum(sellingprice)) as total_revenue from car_sales_clean group by sales_year, sales_month order by total_revenue desc limit 10;
+
+-- Which manufacturer generates the highest total revenue?
+select make, count(*) as vehicle_sold, round(sum(sellingprice)) as total_revenue from car_sales_clean group by make  order by total_revenue desc limit 10;
+
+-- Which manufacturers have the lowest average selling prices?
+select make,  round(avg(sellingprice)) as avg_selling_price from car_sales_clean group by make  order by avg_selling_price asc limit 10;
+
+-- Which car model has the highest average selling price?
+select make, model,round(avg(sellingprice)) as avg_selling_price from car_sales_clean group by make, model order by avg_selling_price desc limit 5;
+
+-- Which model generates the highest total revenue?
+select make, model, count(*) as vehicle_sold, round(sum(sellingprice)) as total_revenue from car_sales_clean group by make, model  order by total_revenue desc limit 10;
+
+desc table car_sales_clean;
+-- Which models have the highest average mileage?
+select make, model, round(avg(odometer)) as avg_mileage from car_sales_clean group by make, model  order by avg_mileage desc limit 5;
+
+
+-- Which manufacturer has the highest average selling price premium over MMR
+SELECT
+    MAKE,
+    ROUND(AVG(SELLINGPRICE), 2) AS AVG_SELLING_PRICE,
+    ROUND(AVG(MMR), 2) AS AVG_MMR,
+    ROUND(
+        AVG(SELLINGPRICE - MMR), 2
+    ) AS AVG_PRICE_PREMIUM,
+    COUNT(*) AS TOTAL_SALES
+FROM CARS.CAR_SALES_SCHEMA.CAR_SALES_CLEAN
+WHERE SELLINGPRICE IS NOT NULL AND MMR IS NOT NULL
+GROUP BY MAKE
+ORDER BY AVG_PRICE_PREMIUM DESC LIMIT 10;
+
+
+-- Which state recorded the highest number of vehicle sales?
+update car_sales_clean
+set state = upper(state);
+select distinct state from car_sales_clean;
+
+select state, count(*) as num_sales from car_sales_clean group by state order by num_sales desc;
+
